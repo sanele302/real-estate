@@ -55,6 +55,12 @@
       "skillPath": "skills/launch-checklist/SKILL.md",
       "computedHash": "e90c1973d3ceab195199f82c41c63184e08b00e453fd9c47c469b7f8b75cdee5"
     },
+    "llm-council": {
+      "source": "tenfoldmarc/llm-council-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "9a09821287630dd611163924490326c8d205ffd10415dd953457e9b2a26a15ef"
+    },
     "product-planner": {
       "source": "BuildGreatProducts/builder-os",
       "sourceType": "github",
