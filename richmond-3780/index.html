@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Richmond 3780</title>
+<meta name="claude:search" content="A full-screen 3D map of Richmond 3780 in the KwaZulu-Natal Midlands, in greens. Real building footprints stand in 3D on the real streets, with the town's shops, garages, hospital, clinics, schools, banks and police station marked where they are, and a home pin on High Street. A side card lists what is closest to the pin, with search, layer chips and tilt and rotate controls, like a familiar web map.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.css">
+<style>
+:root{color-scheme:light;--g0:#e4efd9;--g1:#c9dfb6;--g2:#7fb06a;--g3:#3f7a3a;--g4:#1f4d27;--ink:#17251a;--ink2:#4b5b4e;--ink3:#6f7d71;--card:#fff;--acc:#e0482a;--line:#e3e9e1;
+ --shop:#2f9a5b;--garage:#d08a2e;--health:#d1495b;--school:#3f78b5;--police:#22407e;--bank:#178a86}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--g0);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+#map{position:absolute;inset:0}
+.fl{position:absolute;z-index:3;background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(23,37,26,.18),0 6px 20px rgba(23,37,26,.16)}
+#side{left:max(12px,env(safe-area-inset-left,0px));top:12px;width:384px;max-height:calc(100% - 24px);display:flex;flex-direction:column;overflow:hidden}
+.sbar{display:flex;align-items:center;gap:10px;height:52px;padding:0 6px 0 16px;border-bottom:1px solid var(--line);flex:none}
+.sbar svg{width:20px;height:20px;stroke:var(--ink2);fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+.sbar input{flex:1;height:100%;border:0;outline:0;font:500 16px Barlow,sans-serif;background:none;color:var(--ink)}
+.sbar button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.sbar button:hover{background:var(--g0)}
+#res{list-style:none;margin:0;padding:6px;border-bottom:1px solid var(--line);max-height:330px;overflow-y:auto;flex:none}
+#res[hidden]{display:none}
+#res button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:10px;min-height:44px}
+#res button:hover{background:var(--g0)}
+#res span{color:var(--ink3);font-size:14px;margin-left:auto;text-align:right}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--g3);box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.12)}
+.dot.shop{background:var(--shop)}.dot.garage{background:var(--garage)}.dot.health{background:var(--health)}.dot.school{background:var(--school)}.dot.police{background:var(--police)}.dot.bank{background:var(--bank)}.dot.home{background:var(--acc)}.dot.street{background:#fff;box-shadow:0 0 0 2px #9db893}
+.body{overflow-y:auto;padding:18px 18px 16px}
+.body h1{font:700 30px/1.05 Barlow,sans-serif;margin:0;letter-spacing:-.01em}
+.body .sub{color:var(--ink2);margin:6px 0 0}
+.kind{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;color:var(--ink2);margin:0 0 6px}
+.acts{display:flex;gap:6px;margin:16px 0 6px}
+.acts button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--g4)}
+.acts b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:600 13px Barlow,sans-serif}
+.acts button:first-child b{background:var(--g3);border-color:var(--g3);color:#fff}
+.acts button:hover b{border-color:var(--g2)}
+h2{font:600 13px/1 Barlow,sans-serif;color:var(--ink3);margin:18px 0 6px;text-transform:none}
+.near{list-style:none;margin:0;padding:0}
+.near button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;padding:9px 6px;border-top:1px solid var(--line);min-height:52px}
+.near button:hover{background:var(--g0)}
+.near b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.near small{grid-column:2;color:var(--ink3);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.near em{font-style:normal;font-weight:600;grid-row:1/3;grid-column:3;text-align:right;line-height:1.2}
+.near em i{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--ink3)}
+.near .dot{grid-row:1/3}
+dl{margin:4px 0 0}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
+.sun{height:6px;border-radius:3px;background:var(--g0);margin:2px 0 6px;position:relative;overflow:hidden}
+.sun i{position:absolute;inset:0 auto 0 0;background:var(--g2);border-radius:3px}
+.note{font-size:13.5px;color:var(--ink3);margin:10px 0 0}
+.back{display:flex;width:max-content;align-items:center;gap:6px;height:36px;padding:0 12px;margin:0 0 12px -4px;border-radius:18px;font-weight:600;color:var(--g4);background:var(--g0)}
+#chips{left:calc(max(12px,env(safe-area-inset-left,0px)) + 396px);right:70px;top:14px;display:flex;gap:8px;flex-wrap:wrap;background:none;box-shadow:none}
+#chips button{height:36px;padding:0 13px;border-radius:18px;background:var(--card);font-size:15px;font-weight:500;box-shadow:0 1px 2px rgba(23,37,26,.2),0 3px 10px rgba(23,37,26,.12);display:flex;align-items:center;gap:7px}
+#chips button[aria-pressed=false]{color:var(--ink3);background:#f3f6f1}
+#chips button[aria-pressed=false] .dot{background:#c3cbc4}
+#ctl{right:max(12px,env(safe-area-inset-right,0px));bottom:24px;display:flex;flex-direction:column;gap:10px;background:none;box-shadow:none}
+.grp{display:flex;flex-direction:column;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(23,37,26,.2),0 4px 14px rgba(23,37,26,.14)}
+.grp button{width:44px;height:44px;display:grid;place-items:center;font:600 15px Barlow,sans-serif;color:var(--ink2)}
+.grp button+button{border-top:1px solid var(--line)}
+.grp button:hover{background:var(--g0);color:var(--ink)}
+.grp button[aria-pressed=true]{color:var(--g3)}
+#cmp svg{width:22px;height:22px}
+#scale{left:calc(max(12px,env(safe-area-inset-left,0px)) + 396px);bottom:14px;padding:5px 10px;font-size:13px;color:var(--ink2);border-radius:8px}
+#hint{left:calc(50% + 198px);transform:translateX(-50%);bottom:14px;padding:7px 12px;font-size:14px;color:var(--ink2);border-radius:10px;white-space:nowrap}
+.pin{display:flex;flex-direction:column;align-items:center;cursor:grab}
+.pin i{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc);border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);display:grid;place-items:center;margin-bottom:4px}
+.pin i::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+.pin span{order:-1;font:700 13px/1 Barlow,sans-serif;background:var(--acc);color:#fff;padding:5px 8px;border-radius:7px;margin-bottom:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.ring{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 0 0 3px #fff;pointer-events:none}
+.lbl{font:600 14px/1 Barlow,sans-serif;color:var(--g4);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;white-space:nowrap;pointer-events:none}
+.lbl.rd{font:700 12px/1 Barlow,sans-serif;background:#fff;color:var(--ink);padding:3px 5px;border-radius:4px;border:1.5px solid var(--ink3);text-shadow:none}
+.lbl.rd.n{background:#2f6b3c;color:#fff;border-color:#fff}
+.pl{display:flex;align-items:center;gap:6px}
+.near-z .far,.hide-wards .ward{display:none}
+@media(max-width:760px){
+ #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46%}
+ #chips{left:8px;right:60px;top:8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+ #chips button{flex:none}
+ #ctl{right:8px;bottom:auto;top:56px}
+ #scale,#hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" role="img" aria-label="3D map of Richmond 3780 with buildings, streets and places"></div>
+
+<div id="side" class="fl">
+  <form class="sbar" id="sf" role="search" autocomplete="off">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="q" type="text" placeholder="Search shops, schools, streets" aria-label="Search Richmond 3780">
+    <button type="button" id="qx" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </form>
+  <ul id="res" hidden></ul>
+  <div class="body" id="body">
+    <div id="home">
+      <p class="kind"><i class="dot home"></i>Your pin</p>
+      <h1>102 High Street</h1>
+      <p class="sub">Richmond, KwaZulu-Natal, 3780</p>
+      <div class="acts">
+        <button type="button" id="a-me"><b>Me</b>Home</button>
+        <button type="button" id="a-town"><b>Twn</b>Town centre</button>
+        <button type="button" id="a-all"><b>3780</b>Whole area</button>
+        <button type="button" id="a-reset"><b>↺</b>Reset pin</button>
+      </div>
+      <h2>Closest to you</h2>
+      <ul class="near" id="near"><li class="note">Loading the town…</li></ul>
+      <h2>About this spot</h2>
+      <dl>
+        <div><dt>Street</dt><dd id="d-st">–</dd></div>
+        <div><dt>Ward</dt><dd id="d-ward">–</dd></div>
+        <div><dt>Coordinates</dt><dd id="d-ll" class="num">–</dd></div>
+        <div><dt>Sunrise · sunset</dt><dd id="d-sun" class="num">–</dd></div>
+      </dl>
+      <div class="sun"><i id="d-arc"></i></div>
+      <p class="note" id="d-day"></p>
+      <h2>Further afield</h2>
+      <dl id="d-dist"></dl>
+      <p class="note" id="d-pin"></p>
+      <p class="note">Buildings, streets and places come from Overture Maps (OpenStreetMap, Microsoft and Google footprints, Meta and Microsoft places), November 2026. Building heights are estimated from their size. Distances are straight-line; walking times add a third for the roads.</p>
+    </div>
+    <div id="place" hidden>
+      <button type="button" class="back" id="p-back">← 102 High Street</button>
+      <p class="kind" id="p-kind"></p>
+      <h1 id="p-t"></h1>
+      <p class="sub" id="p-a"></p>
+      <dl id="p-dl"></dl>
+      <h2 id="p-h2">Also nearby</h2>
+      <ul class="near" id="p-near"></ul>
+    </div>
+  </div>
+</div>
+
+<div id="chips" class="fl" role="group" aria-label="Map layers"></div>
+
+<div id="ctl" class="fl">
+  <div class="grp"><button type="button" id="b3d" aria-pressed="true" title="Tilt">3D</button><button type="button" id="cmp" title="Reset north" aria-label="Reset north"><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#e0482a"/><path d="M12 21l-4-9h8z" fill="#9aa69c"/></svg></button><button type="button" id="orb" aria-pressed="false" title="Orbit">⟳</button></div>
+  <div class="grp"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+</div>
+<div id="scale" class="fl num">–</div>
+<div id="hint" class="fl">Loading map…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.js"></script>
+<script>
+const AREA={"wards":{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.28751,-29.90151],[30.29287,-29.88166],[30.28934,-29.88461],[30.28942,-29.88764],[30.28473,-29.88564],[30.27787,-29.881],[30.28086,-29.87405],[30.28341,-29.87276],[30.28283,-29.86584],[30.27726,-29.86332],[30.27514,-29.8602],[30.27293,-29.866],[30.26701,-29.8643],[30.26539,-29.86544],[30.2634,-29.87103],[30.26277,-29.87673],[30.25953,-29.87777],[30.25702,-29.88047],[30.25704,-29.88416],[30.26363,-29.88577],[30.25613,-29.89681],[30.25779,-29.89985],[30.25554,-29.90357],[30.25936,-29.91509],[30.2655,-29.9149],[30.28751,-29.90151]]]},"properties":{"ward":1}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.11748,-29.94803],[30.11866,-29.94569],[30.12375,-29.94267],[30.1275,-29.94276],[30.13517,-29.94111],[30.13836,-29.94342],[30.14034,-29.9291],[30.14202,-29.92421],[30.16332,-29.92034],[30.18447,-29.91795],[30.19303,-29.93076],[30.19729,-29.93171],[30.21441,-29.92387],[30.23266,-29.93087],[30.24974,-29.90621],[30.23908,-29.89832],[30.23621,-29.89789],[30.2338,-29.9003],[30.22889,-29.89944],[30.22306,-29.89781],[30.22368,-29.89525],[30.22203,-29.89222],[30.2168,-29.88971],[30.21277,-29.88883],[30.23202,-29.87707],[30.23341,-29.87987],[30.24245,-29.88463],[30.24385,-29.88254],[30.24753,-29.88152],[30.24825,-29.88167],[30.25144,-29.88125],[30.2577,-29.87628],[30.26277,-29.87673],[30.2634,-29.87103],[30.26539,-29.86544],[30.26197,-29.8613],[30.25691,-29.86556],[30.24577,-29.86364],[30.23927,-29.85514],[30.23427,-29.85069],[30.26497,-29.81903],[30.2594,-29.80632],[30.23498,-29.8035],[30.21598,-29.79843],[30.20842,-29.78153],[30.19526,-29.7783],[30.17744,-29.76004],[30.16322,-29.77648],[30.11367,-29.75202],[30.09235,-29.74728],[30.08839,-29.76006],[30.07057,-29.76548],[30.07852,-29.78007],[30.06086,-29.80384],[30.05342,-29.80485],[30.04663,-29.81929],[30.04536,-29.82996],[30.05231,-29.84043],[30.03625,-29.84751],[30.03802,-29.8528],[30.03606,-29.86259],[30.03705,-29.86708],[30.04073,-29.86724],[30.04332,-29.86908],[30.05527,-29.87019],[30.06177,-29.86618],[30.06243,-29.8616],[30.06421,-29.85922],[30.06818,-29.86159],[30.06669,-29.86846],[30.06361,-29.87248],[30.0642,-29.87951],[30.06619,-29.88544],[30.06068,-29.89024],[30.06105,-29.89741],[30.06764,-29.89652],[30.07006,-29.90264],[30.07809,-29.90787],[30.08109,-29.90547],[30.08467,-29.90574],[30.08782,-29.90393],[30.09197,-29.90493],[30.09586,-29.90902],[30.10053,-29.91098],[30.09948,-29.91544],[30.09229,-29.91689],[30.08527,-29.92136],[30.08325,-29.92476],[30.0839,-29.92783],[30.08901,-29.93182],[30.09087,-29.93617],[30.08788,-29.93846],[30.08607,-29.94483],[30.0878,-29.94761],[30.09379,-29.94994],[30.09609,-29.94935],[30.10099,-29.94201],[30.10347,-29.94034],[30.10601,-29.94251],[30.10488,-29.94597],[30.11246,-29.94786],[30.11748,-29.94803]]]},"properties":{"ward":2}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.28751,-29.90151],[30.31676,-29.91067],[30.34327,-29.89652],[30.34002,-29.89134],[30.34216,-29.89043],[30.3367,-29.88094],[30.32815,-29.88449],[30.32392,-29.87747],[30.32987,-29.87475],[30.3313,-29.87735],[30.33631,-29.87517],[30.34164,-29.88406],[30.34328,-29.88337],[30.33636,-29.86928],[30.34033,-29.86199],[30.3385,-29.86172],[30.34522,-29.84744],[30.35988,-29.85258],[30.3944,-29.86509],[30.39465,-29.86725],[30.41169,-29.8698],[30.40879,-29.86877],[30.40447,-29.86637],[30.40383,-29.86512],[30.40362,-29.8624],[30.40508,-29.85891],[30.40643,-29.85793],[30.4093,-29.85211],[30.4094,-29.84888],[30.40894,-29.84568],[30.40861,-29.84323],[30.40926,-29.84055],[30.40917,-29.83868],[30.4152,-29.83409],[30.41953,-29.83078],[30.4231,-29.828],[30.4233,-29.82784],[30.42723,-29.8247],[30.43023,-29.82232],[30.43623,-29.81754],[30.43924,-29.81514],[30.44098,-29.81614],[30.44215,-29.81622],[30.44448,-29.81636],[30.44909,-29.81618],[30.44912,-29.81604],[30.44922,-29.81559],[30.44921,-29.81555],[30.44913,-29.81522],[30.44936,-29.81454],[30.44944,-29.81408],[30.4495,-29.81371],[30.44949,-29.81347],[30.44927,-29.81288],[30.44842,-29.81241],[30.44769,-29.81194],[30.44727,-29.81166],[30.44698,-29.81142],[30.44671,-29.81116],[30.44654,-29.81092],[30.44647,-29.81064],[30.44649,-29.80991],[30.4469,-29.8091],[30.44706,-29.80855],[30.44714,-29.80816],[30.44695,-29.80742],[30.44667,-29.80717],[30.44591,-29.80682],[30.44507,-29.80633],[30.44491,-29.80569],[30.44568,-29.80496],[30.44645,-29.80448],[30.44674,-29.80429],[30.44702,-29.80395],[30.4466,-29.803],[30.44621,-29.80269],[30.4456,-29.8021],[30.44529,-29.80157],[30.44515,-29.80139],[30.44513,-29.80135],[30.44483,-29.80091],[30.44459,-29.80065],[30.44412,-29.80032],[30.444,-29.80027],[30.44372,-29.80014],[30.44369,-29.80012],[30.44329,-29.79976],[30.443,-29.79956],[30.44295,-29.79953],[30.44241,-29.79923],[30.4423,-29.79915],[30.44214,-29.7991],[30.44176,-29.79885],[30.4415,-29.7987],[30.4412,-29.79853],[30.44101,-29.79837],[30.44057,-29.79792],[30.44037,-29.79753],[30.44026,-29.79643],[30.44018,-29.79632],[30.44,-29.79613],[30.43987,-29.796],[30.43971,-29.79582],[30.43966,-29.79573],[30.43955,-29.79466],[30.43967,-29.79445],[30.44002,-29.79428],[30.44022,-29.79416],[30.44057,-29.79404],[30.44143,-29.79257],[30.44106,-29.79082],[30.44067,-29.79071],[30.4402,-29.79091],[30.44007,-29.79105],[30.44002,-29.79111],[30.43991,-29.79126],[30.43977,-29.79139],[30.43964,-29.79143],[30.43955,-29.79143],[30.43941,-29.7914],[30.43911,-29.79133],[30.43897,-29.79139],[30.43885,-29.79143],[30.43861,-29.79145],[30.43826,-29.79146],[30.4381,-29.79173],[30.43806,-29.79193],[30.43791,-29.79196],[30.43781,-29.79193],[30.43772,-29.79189],[30.43768,-29.79188],[30.43755,-29.79189],[30.43749,-29.79196],[30.43614,-29.79709],[30.43614,-29.79837],[30.43458,-29.80267],[30.43072,-29.8046],[30.42859,-29.80204],[30.4268,-29.80003],[30.42667,-29.80004],[30.42644,-29.8],[30.42643,-29.8],[30.42509,-29.79939],[30.42134,-29.80517],[30.41491,-29.80322],[30.40782,-29.80691],[30.40017,-29.80128],[30.40131,-29.79288],[30.39149,-29.78819],[30.38983,-29.78125],[30.3835,-29.77848],[30.37824,-29.78096],[30.3731,-29.77954],[30.37075,-29.78054],[30.36478,-29.77912],[30.36392,-29.77279],[30.36222,-29.77056],[30.36678,-29.76528],[30.3744,-29.76039],[30.37721,-29.75258],[30.37871,-29.75043],[30.38695,-29.74414],[30.39839,-29.74482],[30.39954,-29.74863],[30.39959,-29.74865],[30.39985,-29.74876],[30.40053,-29.74877],[30.40204,-29.74744],[30.4023,-29.74724],[30.40246,-29.74714],[30.40271,-29.74704],[30.40501,-29.74673],[30.40917,-29.74763],[30.41086,-29.74762],[30.41216,-29.7471],[30.41257,-29.74676],[30.41298,-29.74636],[30.4155,-29.74443],[30.41574,-29.74434],[30.41647,-29.7442],[30.4167,-29.74128],[30.41685,-29.73929],[30.41709,-29.7363],[30.41724,-29.73431],[30.41737,-29.73268],[30.40686,-29.73244],[30.40772,-29.73499],[30.39527,-29.72874],[30.39443,-29.72301],[30.39033,-29.72178],[30.38507,-29.7271],[30.38037,-29.72815],[30.37245,-29.72682],[30.35931,-29.72777],[30.33908,-29.72439],[30.30176,-29.72321],[30.28518,-29.72274],[30.27887,-29.72445],[30.27823,-29.72462],[30.24121,-29.73139],[30.22527,-29.72837],[30.20073,-29.72726],[30.18753,-29.72399],[30.17504,-29.72305],[30.17099,-29.72274],[30.16969,-29.72264],[30.15338,-29.72143],[30.12679,-29.74198],[30.11367,-29.75202],[30.16322,-29.77648],[30.17744,-29.76004],[30.19526,-29.7783],[30.20842,-29.78153],[30.21598,-29.79843],[30.23498,-29.8035],[30.2594,-29.80632],[30.26497,-29.81903],[30.23427,-29.85069],[30.23927,-29.85514],[30.24577,-29.86364],[30.25691,-29.86556],[30.26197,-29.8613],[30.26539,-29.86544],[30.26701,-29.8643],[30.27293,-29.866],[30.27514,-29.8602],[30.27726,-29.86332],[30.28283,-29.86584],[30.28341,-29.87276],[30.28086,-29.87405],[30.27787,-29.881],[30.28473,-29.88564],[30.28942,-29.88764],[30.28934,-29.88461],[30.29287,-29.88166],[30.28751,-29.90151]]]},"properties":{"ward":3}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.26277,-29.87673],[30.2577,-29.87628],[30.25144,-29.88125],[30.24825,-29.88167],[30.24753,-29.88152],[30.24385,-29.88254],[30.24245,-29.88463],[30.23341,-29.87987],[30.23202,-29.87707],[30.21277,-29.88883],[30.2168,-29.88971],[30.22203,-29.89222],[30.22368,-29.89525],[30.22306,-29.89781],[30.22889,-29.89944],[30.2331,-29.89614],[30.2302,-29.89473],[30.23216,-29.89182],[30.23822,-29.89196],[30.24461,-29.88753],[30.2456,-29.88706],[30.24796,-29.88619],[30.25175,-29.89008],[30.25461,-29.88556],[30.25704,-29.88416],[30.25702,-29.88047],[30.25953,-29.87777],[30.26277,-29.87673]]]},"properties":{"ward":4}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.44314,-30.08316],[30.44626,-30.07851],[30.44516,-30.07028],[30.44648,-30.06439],[30.4448,-30.06194],[30.44725,-30.05894],[30.44461,-30.05511],[30.447,-30.05186],[30.44717,-30.04657],[30.44374,-30.04186],[30.44151,-30.03497],[30.45334,-30.01394],[30.46664,-30.01977],[30.47797,-30.01868],[30.47825,-30.01279],[30.476,-30.00951],[30.47466,-30.00756],[30.47568,-30.00599],[30.47647,-30.00485],[30.4739,-29.99948],[30.47222,-29.99595],[30.47153,-29.99449],[30.47151,-29.99445],[30.47257,-29.99422],[30.47681,-29.9933],[30.48334,-29.98821],[30.48332,-29.98526],[30.48329,-29.98226],[30.48884,-29.98087],[30.48707,-29.97605],[30.48523,-29.97105],[30.48178,-29.96172],[30.48911,-29.96453],[30.49834,-29.96807],[30.5085,-29.97163],[30.50983,-29.97063],[30.50991,-29.97056],[30.51439,-29.96718],[30.50664,-29.96274],[30.50658,-29.96279],[30.50306,-29.96644],[30.49139,-29.94336],[30.489,-29.93863],[30.49117,-29.94],[30.49179,-29.94044],[30.49179,-29.94039],[30.49178,-29.93258],[30.48672,-29.93232],[30.48461,-29.92861],[30.48437,-29.92702],[30.48443,-29.92605],[30.48469,-29.92547],[30.4916,-29.92028],[30.49147,-29.9084],[30.49175,-29.90684],[30.49208,-29.90491],[30.4925,-29.90254],[30.49292,-29.90016],[30.49302,-29.89956],[30.48215,-29.89656],[30.48007,-29.89598],[30.45635,-29.88943],[30.45291,-29.88848],[30.45388,-29.88733],[30.45394,-29.88726],[30.45675,-29.88396],[30.45861,-29.88176],[30.46048,-29.87956],[30.46235,-29.87736],[30.46301,-29.8716],[30.46024,-29.87011],[30.45565,-29.87019],[30.45213,-29.87172],[30.44936,-29.87312],[30.44581,-29.87489],[30.44291,-29.8765],[30.43908,-29.8793],[30.4349,-29.88039],[30.42793,-29.87743],[30.41635,-29.87109],[30.41169,-29.8698],[30.39465,-29.86725],[30.3944,-29.86509],[30.35988,-29.85258],[30.34522,-29.84744],[30.3385,-29.86172],[30.34033,-29.86199],[30.33636,-29.86928],[30.34328,-29.88337],[30.34164,-29.88406],[30.33631,-29.87517],[30.3313,-29.87735],[30.32987,-29.87475],[30.32392,-29.87747],[30.32815,-29.88449],[30.3367,-29.88094],[30.34216,-29.89043],[30.34002,-29.89134],[30.34327,-29.89652],[30.31676,-29.91067],[30.28751,-29.90151],[30.2655,-29.9149],[30.25441,-29.92165],[30.239,-29.9333],[30.24459,-29.94174],[30.23617,-29.97082],[30.25741,-30.01111],[30.26156,-30.01132],[30.26903,-30.01753],[30.27252,-30.02167],[30.27644,-30.01946],[30.277,-30.01539],[30.27274,-30.00973],[30.27348,-30.00656],[30.27607,-30.00421],[30.28183,-30.00442],[30.28405,-30.00754],[30.28409,-30.01343],[30.28651,-30.01684],[30.29016,-30.0187],[30.29437,-30.01725],[30.2975,-30.01473],[30.30453,-30.01433],[30.3105,-30.01761],[30.3133,-30.02047],[30.31344,-30.02345],[30.31064,-30.02767],[30.31017,-30.03085],[30.31498,-30.03356],[30.31666,-30.03591],[30.31499,-30.04158],[30.31683,-30.04548],[30.31991,-30.0451],[30.32216,-30.04159],[30.32265,-30.0348],[30.32767,-30.03221],[30.33285,-30.03473],[30.33389,-30.03982],[30.33833,-30.04719],[30.34422,-30.04913],[30.34759,-30.04804],[30.34883,-30.04389],[30.34718,-30.03771],[30.35023,-30.03621],[30.35605,-30.0396],[30.356,-30.04828],[30.35172,-30.05616],[30.35203,-30.05859],[30.35542,-30.06198],[30.36173,-30.0604],[30.36526,-30.06047],[30.36502,-30.0634],[30.35919,-30.06763],[30.35775,-30.07017],[30.35999,-30.072],[30.3657,-30.07229],[30.3701,-30.07115],[30.37294,-30.07438],[30.3766,-30.07526],[30.38252,-30.0782],[30.38235,-30.08484],[30.37837,-30.08695],[30.37404,-30.0874],[30.37352,-30.09237],[30.3757,-30.09364],[30.38608,-30.0945],[30.38878,-30.0975],[30.39664,-30.1023],[30.39913,-30.10084],[30.39938,-30.09779],[30.4035,-30.09352],[30.41073,-30.09156],[30.41607,-30.09321],[30.42199,-30.09662],[30.42438,-30.09156],[30.4222,-30.08636],[30.42215,-30.07878],[30.42449,-30.07653],[30.42804,-30.07927],[30.42958,-30.08534],[30.43032,-30.09206],[30.43201,-30.09299],[30.4367,-30.09154],[30.43978,-30.08202],[30.44314,-30.08316]]]},"properties":{"ward":5}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.44549,-30.08437],[30.45411,-30.088],[30.45672,-30.09074],[30.45592,-30.09357],[30.45761,-30.09928],[30.46239,-30.10169],[30.46821,-30.10017],[30.47219,-30.10186],[30.47506,-30.10492],[30.47994,-30.10519],[30.48246,-30.1006],[30.48207,-30.09784],[30.47654,-30.09438],[30.4759,-30.0899],[30.47792,-30.08757],[30.48301,-30.08798],[30.48924,-30.09367],[30.49379,-30.09612],[30.4964,-30.09878],[30.49149,-30.10253],[30.49116,-30.10671],[30.49905,-30.11239],[30.50532,-30.11342],[30.50783,-30.11119],[30.50872,-30.10738],[30.50818,-30.10344],[30.50557,-30.10019],[30.50565,-30.09731],[30.51071,-30.0891],[30.51378,-30.08714],[30.51377,-30.08707],[30.51362,-30.08339],[30.51347,-30.0797],[30.51396,-30.0785],[30.51446,-30.07729],[30.51666,-30.07211],[30.51738,-30.0704],[30.51944,-30.06553],[30.51998,-30.06426],[30.51944,-30.06219],[30.51907,-30.06076],[30.52429,-30.05603],[30.52492,-30.05461],[30.52501,-30.05397],[30.52502,-30.0539],[30.52505,-30.05371],[30.5252,-30.05275],[30.52526,-30.05235],[30.52532,-30.05195],[30.52474,-30.05043],[30.52399,-30.04975],[30.52228,-30.04819],[30.52119,-30.0472],[30.52057,-30.04663],[30.52025,-30.04624],[30.51996,-30.04578],[30.51978,-30.0455],[30.5191,-30.04445],[30.51885,-30.04405],[30.51819,-30.04303],[30.51801,-30.04275],[30.51739,-30.04178],[30.51711,-30.04134],[30.51678,-30.04084],[30.51661,-30.04057],[30.51635,-30.04017],[30.51572,-30.04041],[30.51346,-30.04085],[30.51335,-30.04084],[30.51175,-30.04063],[30.51126,-30.04057],[30.51065,-30.04087],[30.51024,-30.04115],[30.50927,-30.0418],[30.50919,-30.03908],[30.50908,-30.03502],[30.50326,-30.03534],[30.5003,-30.03557],[30.49931,-30.03565],[30.49761,-30.03469],[30.4918,-30.02863],[30.49176,-30.02683],[30.49621,-30.03025],[30.49737,-30.03067],[30.49834,-30.02781],[30.49756,-30.02505],[30.49717,-30.02277],[30.4976,-30.0191],[30.497,-30.01702],[30.49677,-30.01613],[30.49646,-30.01303],[30.49631,-30.01252],[30.49635,-30.0109],[30.49693,-30.00986],[30.49983,-30.00689],[30.49947,-30.00669],[30.49781,-30.0069],[30.4974,-30.00706],[30.49621,-30.00751],[30.49496,-30.00805],[30.49332,-30.00812],[30.49123,-30.00777],[30.49006,-30.00737],[30.48905,-30.00732],[30.48735,-30.00758],[30.48626,-30.00832],[30.48552,-30.00847],[30.4849,-30.00848],[30.48454,-30.00843],[30.48349,-30.00784],[30.48252,-30.00744],[30.48216,-30.00733],[30.47797,-30.01868],[30.46664,-30.01977],[30.45334,-30.01394],[30.44151,-30.03497],[30.44374,-30.04186],[30.44717,-30.04657],[30.447,-30.05186],[30.44461,-30.05511],[30.44725,-30.05894],[30.4448,-30.06194],[30.44648,-30.06439],[30.44516,-30.07028],[30.44626,-30.07851],[30.44314,-30.08316],[30.44549,-30.08437]]]},"properties":{"ward":6}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.42644,-29.8],[30.4266,-29.79958],[30.42279,-29.79497],[30.42654,-29.7926],[30.42325,-29.78882],[30.41896,-29.78387],[30.41656,-29.78109],[30.41427,-29.77843],[30.41417,-29.77831],[30.41241,-29.77628],[30.40979,-29.77324],[30.40348,-29.76591],[30.39976,-29.7616],[30.39678,-29.76427],[30.39657,-29.76152],[30.3966,-29.75998],[30.39662,-29.75804],[30.39788,-29.75503],[30.39784,-29.75295],[30.39783,-29.75239],[30.39882,-29.75017],[30.3994,-29.74884],[30.39954,-29.74863],[30.39839,-29.74482],[30.38695,-29.74414],[30.37871,-29.75043],[30.37721,-29.75258],[30.3744,-29.76039],[30.36678,-29.76528],[30.36222,-29.77056],[30.36392,-29.77279],[30.36478,-29.77912],[30.37075,-29.78054],[30.3731,-29.77954],[30.37824,-29.78096],[30.3835,-29.77848],[30.38983,-29.78125],[30.39149,-29.78819],[30.40131,-29.79288],[30.40017,-29.80128],[30.40782,-29.80691],[30.41491,-29.80322],[30.42134,-29.80517],[30.42509,-29.79939],[30.42643,-29.8],[30.42644,-29.8]]]},"properties":{"ward":7}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.10576,-29.97465],[30.10922,-29.97708],[30.11473,-29.9777],[30.11891,-29.98016],[30.12507,-29.98201],[30.13474,-29.97976],[30.14568,-29.98194],[30.15032,-29.98217],[30.1545,-29.98561],[30.16199,-29.98944],[30.16399,-29.99407],[30.16407,-29.9983],[30.17284,-30.00162],[30.17697,-30.00125],[30.18589,-30.00181],[30.19173,-30.00437],[30.19583,-30.00913],[30.19621,-30.012],[30.20209,-30.01486],[30.21243,-30.01734],[30.21532,-30.01655],[30.22092,-30.01104],[30.22562,-30.01188],[30.23493,-30.01229],[30.23761,-30.00868],[30.24256,-30.00782],[30.24903,-30.01071],[30.2507,-30.01398],[30.25305,-30.01408],[30.25741,-30.01111],[30.23617,-29.97082],[30.24459,-29.94174],[30.239,-29.9333],[30.25441,-29.92165],[30.2655,-29.9149],[30.25936,-29.91509],[30.25554,-29.90357],[30.2517,-29.9032],[30.24974,-29.90621],[30.23266,-29.93087],[30.21441,-29.92387],[30.19729,-29.93171],[30.19303,-29.93076],[30.18447,-29.91795],[30.16332,-29.92034],[30.14202,-29.92421],[30.14034,-29.9291],[30.13836,-29.94342],[30.13517,-29.94111],[30.1275,-29.94276],[30.12375,-29.94267],[30.11866,-29.94569],[30.11748,-29.94803],[30.11859,-29.95076],[30.11294,-29.95583],[30.11115,-29.95849],[30.11415,-29.96139],[30.1136,-29.96658],[30.11022,-29.969],[30.10594,-29.96859],[30.10276,-29.97169],[30.10576,-29.97465]]]},"properties":{"ward":8}},{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[30.25704,-29.88416],[30.25461,-29.88556],[30.25175,-29.89008],[30.24796,-29.88619],[30.2456,-29.88706],[30.24461,-29.88753],[30.23822,-29.89196],[30.23216,-29.89182],[30.2302,-29.89473],[30.2331,-29.89614],[30.22889,-29.89944],[30.2338,-29.9003],[30.23621,-29.89789],[30.23908,-29.89832],[30.24974,-29.90621],[30.2517,-29.9032],[30.25554,-29.90357],[30.25779,-29.89985],[30.25613,-29.89681],[30.26363,-29.88577],[30.25704,-29.88416]]]},"properties":{"ward":9}}]},"roads":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"ref":"N3"},"geometry":{"type":"MultiLineString","coordinates":[[[30.392,-29.5861],[30.3631,-29.5737],[30.3342,-29.5531],[30.3095,-29.5448],[30.2517,-29.5407],[30.2311,-29.5201],[30.2187,-29.4871],[30.2022,-29.4335],[30.194,-29.417],[30.1692,-29.384],[30.0868,-29.3139]]]}},{"type":"Feature","properties":{"ref":"N3"},"geometry":{"type":"MultiLineString","coordinates":[[[30.5611,-29.7304],[30.5157,-29.6892],[30.4992,-29.6727],[30.4538,-29.6438],[30.4373,-29.6314],[30.4167,-29.6067],[30.392,-29.5861]]]}},{"type":"Feature","properties":{"ref":"N3"},"geometry":{"type":"MultiLineString","coordinates":[[[31.0106,-29.8418],[30.9776,-29.8212],[30.9611,-29.817],[30.924,-29.8253],[30.9116,-29.8253],[30.891,-29.8129],[30.8704,-29.7882],[30.8456,-29.7675],[30.8085,-29.7593],[30.7343,-29.7634],[30.6601,-29.7593],[30.6312,-29.7552],[30.5941,-29.7428],[30.5693,-29.7387],[30.5611,-29.7304]]]}},{"type":"Feature","properties":{"ref":"R56"},"geometry":{"type":"MultiLineString","coordinates":[[[30.0744,-30.1511],[30.095,-30.1346],[30.1033,-30.114],[30.128,-30.1058],[30.1527,-30.0893],[30.1857,-30.0645],[30.2105,-30.0563],[30.2394,-30.0274],[30.2641,-29.9944],[30.2806,-29.949],[30.3012,-29.9284],[30.3054,-29.916],[30.3012,-29.883],[30.2971,-29.8707],[30.3218,-29.8665],[30.3383,-29.8542],[30.3631,-29.817],[30.3713,-29.784],[30.3796,-29.7634],[30.3713,-29.7057],[30.3713,-29.6686],[30.3755,-29.6479]]]}}]}};
+{
+const TZ='Africa/Johannesburg',HOME0=[30.2753,-29.8793],KEY='rm.home.v2',$=id=>document.getElementById(id);
+const CATS=[['shop','Shops','Shop'],['garage','Garages','Garage'],['health','Health','Hospital or clinic'],['school','Schools','School'],['police','Police','Police'],['bank','Banks','Bank']];
+const COL={shop:'#2f9a5b',garage:'#d08a2e',health:'#d1495b',school:'#3f78b5',police:'#22407e',bank:'#178a86'};
+const CITIES=[['Pietermaritzburg',30.3794,-29.6006,'City'],['Durban',31.0218,-29.8587,'City'],['Ixopo',30.0607,-30.1547,'Town'],['Howick',30.2307,-29.4778,'Town'],['King Shaka Airport',31.1197,-29.6144,'Airport']];
+const WARDS=AREA.wards,ROADS=AREA.roads;
+let home=HOME0;try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length===2&&s.every(Number.isFinite))home=s}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ringArea=r=>{let a=0;for(let i=0;i<r.length-1;i++){const[x1,y1]=r[i],[x2,y2]=r[i+1];a+=x1*Math.cos(y1*Math.PI/180)*y2-x2*Math.cos(y2*Math.PI/180)*y1}return Math.abs(a)/2*111.32*111.32};
+const inRing=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c};
+const bbox=rs=>{let b=[180,90,-180,-90];for(const r of rs)for(const[x,y]of r){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}return[[b[0],b[1]],[b[2],b[3]]]};
+const hav=(a,b)=>{const r=Math.PI/180,h=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
+const cen=r=>{let x=0,y=0;for(const p of r){x+=p[0];y+=p[1]}return[x/r.length,y/r.length]};
+const circ=(c,m)=>{const p=[];for(let i=0;i<=24;i++){const t=i/24*2*Math.PI;p.push([c[0]+m*Math.cos(t)/(111320*Math.cos(c[1]*Math.PI/180)),c[1]+m*Math.sin(t)/110570])}return{type:'Feature',geometry:{type:'Polygon',coordinates:[p]},properties:{}}};
+const fm=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0)+' km';
+const walk=m=>{const t=Math.round(m*1.33/80);return t<1?'1 min walk':t>90?'':t+' min walk'};
+WARDS.features.forEach(f=>f.properties.a=ringArea(f.geometry.coordinates[0]));
+const wards=WARDS.features.map(f=>({n:f.properties.ward,ring:f.geometry.coordinates[0],a:f.properties.a})).sort((a,b)=>a.n-b.n);
+const allB=bbox(wards.map(w=>w.ring)),wardOf=p=>(wards.find(w=>inRing(p,w.ring))||{}).n||0;
+
+function sun(date,lat,lon){const rad=Math.PI/180,dms=864e5,J1970=2440588,J2000=2451545,e=rad*23.4397,J0=.0009,d=date.valueOf()/dms-.5+J1970-J2000,lw=rad*-lon,phi=rad*lat,n=Math.round(d-J0-lw/(2*Math.PI)),ds=J0+lw/(2*Math.PI)+n,M=rad*(357.5291+.98560028*ds),C=rad*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M)),L=M+C+rad*102.9372+Math.PI,dec=Math.asin(Math.sin(e)*Math.sin(L)),Jn=J2000+ds+.0053*Math.sin(M)-.0069*Math.sin(2*L),w=Math.acos((Math.sin(-.833*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec))),Js=J2000+J0+(w+lw)/(2*Math.PI)+n+.0053*Math.sin(M)-.0069*Math.sin(2*L),f=j=>new Date((j+.5-J1970)*dms);return{rise:f(Jn-(Js-Jn)),set:f(Js)}}
+const hm=d=>d.toLocaleTimeString('en-ZA',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false});
+const dur=h=>Math.floor(h)+' h '+Math.round(h%1*60)+' min';
+
+// glyphs ship as gzip files beside the page; this unpacks them for MapLibre
+maplibregl.addProtocol('gz',async p=>{
+ const m=decodeURIComponent(p.url).match(/^gz:\/\/g\/(.+)\/(\d+)-\d+/);
+ if(!m||m[2]!=='0')return{data:new ArrayBuffer(0)};
+ const r=await fetch('g/'+m[1].replace(/ /g,'')+'-0.wasm');let b=await r.arrayBuffer();
+ const u=new Uint8Array(b,0,2);
+ if(u[0]===0x1f&&u[1]===0x8b)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ return{data:b};
+});
+
+let is3d=true,spin=false,T=null,streets=[],pois=[],on=new Set(['shop','garage','health','school','police','bank','bld','wards']);
+const pad=()=>({top:innerWidth>760?64:60,bottom:innerWidth>760?40:innerHeight*.48,left:innerWidth>760?414:20,right:70});
+const wcol=['interpolate',['linear'],['get','a'],10,'#b4d79b',400,'#6fa65c'];
+const map=new maplibregl.Map({container:'map',attributionControl:false,center:[30.2738,-29.8752],zoom:15.4,pitch:60,bearing:-22,maxPitch:80,
+ style:{version:8,glyphs:'gz://g/{fontstack}/{range}',light:{anchor:'map',position:[1.25,210,35],intensity:.38,color:'#ffffff'},
+ sources:{w:{type:'geojson',data:WARDS},nr:{type:'geojson',data:ROADS},beam:{type:'geojson',data:circ(home,7)},
+  wl:{type:'geojson',data:{type:'FeatureCollection',features:wards.filter(w=>w.n!==1).map(w=>({type:'Feature',properties:{t:'Ward '+w.n},geometry:{type:'Point',coordinates:cen(w.ring.slice(0,-1))}}))}}},
+ layers:[
+  {id:'bg',type:'background',paint:{'background-color':'#dcebcc'}},
+  {id:'wf',type:'fill',source:'w',paint:{'fill-color':'#cfe4bd'}},
+  {id:'nrc',type:'line',source:'nr',maxzoom:13.5,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','ref'],'N3','#2f6b3c','#8aa58b'],'line-width':['interpolate',['linear'],['zoom'],8,5,13,10]}},
+  {id:'nrd',type:'line',source:'nr',maxzoom:13.5,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','ref'],'N3','#7fbf6a','#ffffff'],'line-width':['interpolate',['linear'],['zoom'],8,3,13,7]}},
+  {id:'wx',type:'fill-extrusion',source:'w',maxzoom:13.4,paint:{'fill-extrusion-color':['case',['==',['get','ward'],1],'#8cc274',wcol],'fill-extrusion-height':['+',250,['*',['get','a'],5]],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],11.6,.9,13.3,0],'fill-extrusion-vertical-gradient':true}},
+  {id:'wln',type:'line',source:'w',paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],10,1.2,15,3],'line-opacity':['interpolate',['linear'],['zoom'],12,.7,14,.35]}},
+  {id:'wlab',type:'symbol',source:'wl',maxzoom:13,layout:{'text-field':['get','t'],'text-font':['Barlow Medium'],'text-size':13},paint:{'text-color':'#3d5541','text-halo-color':'#fff','text-halo-width':1.6}}
+ ]}});
+
+map.jumpTo(innerWidth>760?{center:[30.2738,-29.8752],zoom:15.4,padding:pad()}:{center:[home[0]+.002,home[1]+.004],zoom:15.2,padding:pad()});
+// home pin
+const pe=document.createElement('div');pe.className='pin';pe.innerHTML='<span>102 High St</span><i></i>';pe.title='Drag to move your pin';
+const pin=new maplibregl.Marker({element:pe,draggable:true,anchor:'bottom'}).setLngLat(home).addTo(map);
+const ringEl=document.createElement('div');ringEl.className='ring';const ring=new maplibregl.Marker({element:ringEl});
+const mk=(html,cls,ll,anchor)=>{const e=document.createElement('div');e.className=cls;e.innerHTML=html;return new maplibregl.Marker({element:e,anchor:anchor||'center'}).setLngLat(ll).addTo(map)};
+mk('R56','lbl rd far',[30.17,-29.99]);mk('N3','lbl rd n far',[30.62,-29.735]);
+CITIES.forEach(p=>mk(`<span class="dot" style="background:#1f4d27"></span><span class="lbl">${esc(p[0])}</span>`,'pl far',[p[1],p[2]],'left'));
+mk('<span class="lbl" style="font-size:19px;color:#17251a">Richmond</span>','far',[30.262,-29.853],'bottom');
+
+// icons for places, drawn once on a canvas
+function icon(c){const s=2,W=30*s,cv=document.createElement('canvas');cv.width=cv.height=W;const x=cv.getContext('2d');x.scale(s,s);
+ x.beginPath();x.arc(15,15,11.5,0,7);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(15,15,9,0,7);x.fillStyle=COL[c];x.fill();x.fillStyle='#fff';x.strokeStyle='#fff';x.lineWidth=2;x.lineCap='round';x.lineJoin='round';
+ if(c==='health'){x.fillRect(13.3,9.5,3.4,11);x.fillRect(9.5,13.3,11,3.4)}
+ else if(c==='shop'){x.strokeRect(10.5,13,9,7);x.beginPath();x.arc(15,13,2.6,Math.PI,0);x.stroke()}
+ else if(c==='garage'){x.fillRect(10.5,10,6,10.5);x.beginPath();x.moveTo(17,12);x.lineTo(19.5,14);x.lineTo(19.5,19);x.stroke();x.fillStyle=COL[c];x.fillRect(11.8,11.5,3.4,3)}
+ else if(c==='school'){x.beginPath();x.moveTo(8.5,14);x.lineTo(15,10.5);x.lineTo(21.5,14);x.lineTo(15,17.5);x.closePath();x.fill();x.beginPath();x.moveTo(11,15.5);x.lineTo(11,19);x.quadraticCurveTo(15,21.5,19,19);x.lineTo(19,15.5);x.stroke()}
+ else if(c==='police'){x.beginPath();x.moveTo(15,9);x.lineTo(20.5,11);x.lineTo(20,16.5);x.quadraticCurveTo(18.5,19.8,15,21.3);x.quadraticCurveTo(11.5,19.8,10,16.5);x.lineTo(9.5,11);x.closePath();x.fill()}
+ else if(c==='bank'){x.font='700 13px Barlow,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('R',15,15.8)}
+ return{width:W,height:W,data:x.getImageData(0,0,W,W).data}}
+
+function decode(d){const o=d.o;return{type:'FeatureCollection',features:d.b.map((a,i)=>{let x=0,y=0;const r=[];for(let k=2;k<a.length;k+=2){x+=a[k];y+=a[k+1];r.push([o[0]+x/1e6,o[1]+y/1e6])}r.push(r[0]);return{type:'Feature',id:i,properties:{c:a[0],h:a[1]/2},geometry:{type:'Polygon',coordinates:[r]}}})}}
+
+function addTown(d){
+ map.addSource('lu',{type:'geojson',data:d.l});map.addSource('wa',{type:'geojson',data:d.w});map.addSource('rd',{type:'geojson',data:d.r});
+ map.addSource('b',{type:'geojson',data:decode(d)});
+ map.addSource('p',{type:'geojson',data:{type:'FeatureCollection',features:pois.map((p,i)=>({type:'Feature',id:i,properties:{i,c:p.c,n:p.n,k:p.c==='health'||p.c==='police'?0:p.c==='school'?1:2,big:/Hospital|Police/.test(p.n)?1:0},geometry:{type:'Point',coordinates:[p.x,p.y]}}))}});
+ const before='wln';
+ map.addLayer({id:'lu',type:'fill',source:'lu',paint:{'fill-color':['match',['get','c'],'farmland','#cfe4b4','orchard','#b7d79a','farmyard','#d9e7c6','pitch','#a6d18b','golf_course','#a4cf85','cemetery','#bcd6a6','school','#e3ecc6','hospital','#efe1dc','residential','#e2edd6','industrial','#dfe2d4','#d3e6c0'],'fill-opacity':['interpolate',['linear'],['zoom'],10,.5,13,1]}},before);
+ map.addLayer({id:'wa',type:'fill',source:'wa',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#93c8cf'}},before);
+ map.addLayer({id:'wal',type:'line',source:'wa',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#93c8cf','line-width':['interpolate',['linear'],['zoom'],12,['match',['get','c'],'river',2.5,1],17,['match',['get','c'],'river',9,4]]}},before);
+ const cw=(a,b)=>['interpolate',['exponential',1.6],['zoom'],12,['match',['get','c'],['primary','secondary'],a*2.4,'tertiary',a*1.8,['residential','unclassified','unknown'],a,a*.6],18,['match',['get','c'],['primary','secondary'],b*1.6,'tertiary',b*1.3,['residential','unclassified','unknown'],b,b*.55]];
+ const road=['match',['get','c'],['track','path','rail'],false,true];
+ map.addLayer({id:'rcase',type:'line',source:'rd',filter:road,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],['primary','secondary'],'#6f9a6c','#a9c39e'],'line-width':cw(1.6,22)}},before);
+ map.addLayer({id:'rfill',type:'line',source:'rd',filter:road,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],['primary','secondary'],'#fff7dc','#ffffff'],'line-width':cw(.9,18)}},before);
+ map.addLayer({id:'rtrack',type:'line',source:'rd',filter:['match',['get','c'],['track','path'],true,false],paint:{'line-color':'#a08c64','line-width':['interpolate',['linear'],['zoom'],13,.8,18,3],'line-dasharray':[2,1.5]}},before);
+ map.addLayer({id:'rail',type:'line',source:'rd',filter:['==',['get','c'],'rail'],paint:{'line-color':'#8a948b','line-width':['interpolate',['linear'],['zoom'],13,1.2,18,4],'line-dasharray':[3,2]}},before);
+ map.addLayer({id:'bx',type:'fill-extrusion',source:'b',minzoom:12.6,paint:{'fill-extrusion-color':['match',['get','c'],1,'#46a86c',2,'#dea24f',3,'#df6b78',4,'#6b98cb',5,'#41609c','#f1f6ea'],
+  'fill-extrusion-height':['interpolate',['linear'],['zoom'],12.6,0,13.6,['get','h']],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}});
+ map.addLayer({id:'beam',type:'fill-extrusion',source:'beam',maxzoom:15.6,paint:{'fill-extrusion-color':'#e0482a','fill-extrusion-height':['interpolate',['linear'],['zoom'],10,4000,13,700,15,120,15.6,0],'fill-extrusion-opacity':.85}});
+ map.addLayer({id:'rlab',type:'symbol',source:'rd',minzoom:14,filter:['has','n'],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Barlow Medium'],'text-size':['interpolate',['linear'],['zoom'],14,11,18,15],'text-max-angle':35,'symbol-spacing':260},paint:{'text-color':'#2b4630','text-halo-color':'#ffffff','text-halo-width':1.8}});
+ map.addLayer({id:'lulab',type:'symbol',source:'lu',minzoom:14,filter:['has','n'],layout:{'text-field':['get','n'],'text-font':['Barlow Italic'],'text-size':12,'text-max-width':8},paint:{'text-color':'#4d6b47','text-halo-color':'#fff','text-halo-width':1.4}});
+ ['line','point'].forEach(k=>map.addLayer({id:'walab-'+k,type:'symbol',source:'wa',minzoom:13,filter:['all',['has','n'],[k==='line'?'==':'!=',['geometry-type'],'LineString']],layout:{'symbol-placement':k,'text-field':['get','n'],'text-font':['Barlow Italic'],'text-size':13},paint:{'text-color':'#2c6f7a','text-halo-color':'#fff','text-halo-width':1.4}}));
+ CATS.forEach(([c])=>map.addImage('i-'+c,icon(c),{pixelRatio:2}));
+ map.addLayer({id:'pi',type:'symbol',source:'p',minzoom:12,layout:{'icon-image':['concat','i-',['get','c']],'icon-size':['interpolate',['linear'],['zoom'],12,['case',['==',['get','big'],1],.9,.6],16,['case',['==',['get','big'],1],1.25,1]],'icon-allow-overlap':true,'icon-pitch-alignment':'viewport','symbol-sort-key':['get','k'],
+  'text-field':['get','n'],'text-font':['Barlow SemiBold'],'text-size':['interpolate',['linear'],['zoom'],14,11.5,18,14],'text-optional':true,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':1.05,'text-justify':'auto','text-max-width':9},
+  paint:{'text-color':['match',['get','c'],'shop','#1d6a3c','garage','#8a5615','health','#a52a3c','school','#28578d','police','#22407e','bank','#0f6663','#333'],'text-halo-color':'#fff','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],13.6,0,14.2,1]}});
+ map.on('click','pi',e=>showPlace(pois[e.features[0].properties.i],true));
+ map.on('mouseenter','pi',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pi',()=>map.getCanvas().style.cursor='');
+ applyChips();
+}
+
+const NEAR=[['Supermarket',p=>p.s==='Supermarket'],['Fuel',p=>p.c==='garage'&&/Fuel/.test(p.s)],['Mechanic',p=>p.c==='garage'&&!/Fuel|Forecourt|Car wash/.test(p.s)],
+ ['Hospital',p=>/Hospital/.test(p.s)],['Clinic',p=>/Clinic|Medical/.test(p.s)],['Pharmacy',p=>p.s==='Pharmacy'],['School',p=>p.c==='school'&&!/Crèche/.test(p.s)],['Crèche',p=>/Crèche/.test(p.s)],
+ ['Police',p=>p.c==='police'],['Bank',p=>p.s==='Bank']];
+function nearest(pt,list,n){return list.map(p=>[hav(pt,[p.x,p.y]),p]).sort((a,b)=>a[0]-b[0]).slice(0,n)}
+function streetAt(p){let best=['',1e9];const kx=Math.cos(p[1]*Math.PI/180);for(const s of streets)for(const l of s.lines)for(let i=0;i<l.length-1;i++){const[ax,ay]=l[i],[bx,by]=l[i+1],dx=(bx-ax)*kx,dy=by-ay,px=(p[0]-ax)*kx,py=p[1]-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,(px*dx+py*dy)/L)):0,d=Math.hypot(px-t*dx,py-t*dy)*111320;if(d<best[1])best=[s.n,d]}return best}
+const rowHTML=(d,p,lab)=>`<li><button type="button" data-i="${pois.indexOf(p)}"><i class="dot ${p.c}"></i><b>${esc(p.n)}</b><small>${esc(lab&&!p.s.toLowerCase().includes(lab.toLowerCase())?lab+' · '+p.s:p.s)}</small><em class="num">${fm(d)}<i>${walk(d)}</i></em></button></li>`;
+
+function renderMe(){
+ const w=wardOf(home);$('d-ward').textContent=w?'Ward '+w+(w===1?' (town)':''):'Outside 3780';
+ $('d-ll').textContent=home[1].toFixed(5)+', '+home[0].toFixed(5);
+ const now=new Date(),s=sun(now,home[1],home[0]);$('d-sun').textContent=hm(s.rise)+' · '+hm(s.set);
+ $('d-arc').style.width=Math.max(0,Math.min(1,(now-s.rise)/(s.set-s.rise)))*100+'%';
+ const left=(s.set-now)/36e5;$('d-day').textContent=dur((s.set-s.rise)/36e5)+' of daylight today'+(now<s.rise?' · sun not up yet':left>0?' · '+dur(left)+' left':' · sun has set');
+ $('d-dist').innerHTML=CITIES.map(p=>`<div><dt>To ${esc(p[0])}</dt><dd class="num">${Math.round(hav(home,[p[1],p[2]])/1000)} km</dd></div>`).join('');
+ const moved=home[0]!==HOME0[0]||home[1]!==HOME0[1];
+ $('d-pin').textContent=moved?'Pin moved and saved on this device. Reset puts it back on 102 High Street.':'The pin sits on High Street where number 102 falls, worked out from the house numbers on the streets alongside, because there is no house-number data for Richmond yet. Drag it onto your gate if it is a few doors out; it stays put on this device.';
+ if(pois.length){
+  const st=streetAt(home);$('d-st').textContent=st[1]<40?st[0]:'Near '+st[0];
+  $('near').innerHTML=NEAR.map(([lab,f])=>{const h=nearest(home,pois.filter(f),1)[0];return h?rowHTML(h[0],h[1],lab):''}).join('');
+ }
+}
+$('near').onclick=$('p-near').onclick=e=>{const b=e.target.closest('button');if(b)showPlace(pois[+b.dataset.i],true)};
+
+function showPlace(p,fly){
+ $('home').hidden=true;$('place').hidden=false;$('body').scrollTop=0;
+ const lab=(CATS.find(c=>c[0]===p.c)||[])[2]||'';
+ $('p-kind').innerHTML=`<i class="dot ${p.c}"></i>${esc(lab)}`;$('p-t').textContent=p.n;$('p-a').textContent=p.a||'Richmond, 3780';
+ const d=hav(home,[p.x,p.y]),st=streetAt([p.x,p.y]);
+ $('p-dl').innerHTML=`<div><dt>What it is</dt><dd>${esc(p.s)}</dd></div><div><dt>From your pin</dt><dd class="num">${fm(d)}${walk(d)?' · '+walk(d):''}</dd></div><div><dt>Street</dt><dd>${esc(st[1]<60?st[0]:'Near '+st[0])}</dd></div><div><dt>Coordinates</dt><dd class="num">${p.y.toFixed(5)}, ${p.x.toFixed(5)}</dd></div>`;
+ $('p-h2').textContent='Also nearby';
+ $('p-near').innerHTML=nearest([p.x,p.y],pois.filter(q=>q!==p),5).map(([dd,q])=>rowHTML(dd,q)).join('');
+ ring.setLngLat([p.x,p.y]).addTo(map);
+ if(fly)map.flyTo({center:[p.x,p.y],zoom:Math.max(map.getZoom(),17),duration:1100,padding:pad(),...P()});
+}
+function showHome(){$('place').hidden=true;$('home').hidden=false;ring.remove()}
+function showStreet(s){
+ $('home').hidden=true;$('place').hidden=false;ring.remove();
+ $('p-kind').innerHTML='<i class="dot street"></i>Street';$('p-t').textContent=s.n;$('p-a').textContent='Richmond, 3780';
+ const c=s.mid,d=hav(home,c);let len=0;for(const l of s.lines)for(let i=0;i<l.length-1;i++)len+=hav(l[i],l[i+1]);
+ $('p-dl').innerHTML=`<div><dt>Length</dt><dd class="num">${fm(len)}</dd></div><div><dt>Middle of street from your pin</dt><dd class="num">${fm(d)}</dd></div>`;
+ const here=pois.filter(p=>{const a=streetAt([p.x,p.y]);return a[0]===s.n&&a[1]<60});
+ $('p-h2').textContent=here.length?'Places on '+s.n:'Places nearby';
+ $('p-near').innerHTML=(here.length?here.map(p=>[hav(home,[p.x,p.y]),p]):nearest(c,pois,5)).map(([dd,q])=>rowHTML(dd,q)).join('');
+ map.fitBounds(s.b,{padding:pad(),duration:1000,maxZoom:17,...P()});
+}
+$('p-back').onclick=()=>{showHome();go.me()};
+
+const beam=()=>map.getSource('beam')&&map.getSource('beam').setData(circ(home,7));
+pin.on('dragend',()=>{const l=pin.getLngLat();home=[+l.lng.toFixed(6),+l.lat.toFixed(6)];try{localStorage.setItem(KEY,JSON.stringify(home))}catch(e){}beam();showHome();renderMe()});
+const P=()=>({pitch:is3d?60:0,bearing:is3d?(map.getBearing()||-22):0});
+const go={all:()=>{const q=pad(),[[x0,y0],[x1,y1]]=allB,my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360)),w=Math.max(200,innerWidth-q.left-q.right),h=Math.max(200,innerHeight-q.top-q.bottom),z=Math.min(Math.log2(w*360/(512*(x1-x0))),Math.log2(h*2*Math.PI/(512*Math.abs(my(y1)-my(y0)))));map.flyTo({center:[(x0+x1)/2,(y0+y1)/2],zoom:z+(is3d?.1:0),padding:q,duration:1200,...P()})},town:()=>map.flyTo({center:[30.2722,-29.8700],zoom:16.4,duration:1100,padding:pad(),...P()}),me:()=>map.flyTo({center:home,zoom:17,duration:1100,padding:pad(),...P()})};
+$('a-me').onclick=go.me;$('a-town').onclick=go.town;$('a-all').onclick=go.all;
+$('a-reset').onclick=()=>{home=HOME0;try{localStorage.removeItem(KEY)}catch(e){}pin.setLngLat(home);beam();renderMe();go.me()};
+$('zin').onclick=()=>map.zoomIn();$('zout').onclick=()=>map.zoomOut();
+$('cmp').onclick=()=>map.easeTo({bearing:0,duration:600});
+$('b3d').onclick=()=>{is3d=!is3d;$('b3d').setAttribute('aria-pressed',is3d);$('b3d').textContent=is3d?'3D':'2D';map.easeTo({pitch:is3d?60:0,bearing:is3d?-22:0,duration:800})};
+const orbit=()=>{if(spin)map.easeTo({bearing:map.getBearing()+30,duration:3000,easing:t=>t})};
+map.on('moveend',orbit);
+$('orb').onclick=()=>{spin=!spin;$('orb').setAttribute('aria-pressed',spin);if(spin){if(!is3d)$('b3d').click();setTimeout(orbit,850)}else map.stop()};
+const stopSpin=()=>{if(spin){spin=false;$('orb').setAttribute('aria-pressed','false')}};
+map.on('mousedown',stopSpin);map.on('touchstart',stopSpin);
+map.on('rotate',()=>{$('cmp').firstChild.style.transform='rotate('+(-map.getBearing())+'deg)'});
+const sc=()=>{const y=map.getCenter().lat,m=40075016*Math.cos(y*Math.PI/180)/(512*2**map.getZoom())*100,nice=[1,2,5].flatMap(k=>[1,10,100,1e3,1e4,1e5].map(p=>k*p)).sort((a,b)=>a-b).filter(v=>v<=m).pop()||1;$('scale').textContent='≈ '+(nice>=1e3?nice/1e3+' km':nice+' m')+' per 100 px';document.body.classList.toggle('near-z',map.getZoom()>13)};
+map.on('move',sc);
+
+// layer chips
+$('chips').innerHTML=CATS.map(([c,l])=>`<button type="button" data-k="${c}" aria-pressed="true"><i class="dot ${c}"></i>${l}</button>`).join('')+'<button type="button" data-k="bld" aria-pressed="true">Buildings</button><button type="button" data-k="wards" aria-pressed="true">Wards</button>';
+function applyChips(){
+ if(map.getLayer('pi'))map.setFilter('pi',['in',['get','c'],['literal',[...on]]]);
+ if(map.getLayer('bx'))map.setLayoutProperty('bx','visibility',on.has('bld')?'visible':'none');
+ ['wx','wln','wlab'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on.has('wards')?'visible':'none'));
+ document.body.classList.toggle('hide-wards',!on.has('wards'));
+}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=!on.has(k);v?on.add(k):on.delete(k);b.setAttribute('aria-pressed',v);applyChips()};
+
+// search
+let IDX=[],hits=[];
+function buildIdx(){IDX=[{n:'102 High Street',s:'Your pin',c:'home',f:()=>{showHome();go.me()}},
+ ...pois.map(p=>({n:p.n,s:p.s,c:p.c,f:()=>showPlace(p,true)})),
+ ...streets.map(s=>({n:s.n,s:'Street',c:'street',f:()=>showStreet(s)})),
+ {n:'Richmond town centre',s:'Ward 1',c:'',f:()=>{showHome();go.town()}},{n:'Richmond 3780, all wards',s:'Municipality',c:'',f:()=>{showHome();go.all()}},
+ ...wards.map(w=>({n:'Ward '+w.n,s:Math.round(w.a)+' km²',c:'',f:()=>{showHome();map.fitBounds(bbox([w.ring]),{padding:pad(),duration:1000,...P()})}})),
+ ...CITIES.map(p=>({n:p[0],s:p[3]+' · '+Math.round(hav(home,[p[1],p[2]])/1000)+' km',c:'',f:()=>{showHome();map.flyTo({center:[p[1],p[2]],zoom:12,duration:1100,padding:pad(),...P()})}}))]}
+buildIdx();
+const show=()=>{const q=$('q').value.trim().toLowerCase();
+ const cat=q.length>2&&(/shop|store|food/.test(q)?'shop':/garage|fuel|petrol|tyre|mechanic/.test(q)?'garage':/clinic|hospital|health|doctor|pharm/.test(q)?'health':/school|cr[eè]che|pre-?school/.test(q)?'school':/police|saps/.test(q)?'police':/bank|atm/.test(q)?'bank':'');
+ hits=q?IDX.filter(x=>x.n.toLowerCase().includes(q)||x.s.toLowerCase().includes(q)||(cat&&x.c===cat)):IDX.filter(x=>x.c==='home'||x.c==='health'||x.c==='police').slice(0,8);
+ if(cat)hits.sort((a,b)=>(b.c===cat)-(a.c===cat));hits=hits.slice(0,30);
+ $('res').innerHTML=hits.map((x,i)=>`<li><button type="button" data-i="${i}"><i class="dot ${x.c}"></i>${esc(x.n)}<span>${esc(x.s)}</span></button></li>`).join('')||'<li class="note" style="padding:10px">Nothing by that name on the map</li>';$('res').hidden=false};
+$('q').addEventListener('focus',show);$('q').addEventListener('input',show);
+const pick=x=>{$('q').value=x.n;$('res').hidden=true;$('q').blur();x.f()};
+$('res').addEventListener('mousedown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();pick(hits[+b.dataset.i])});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(hits[+b.dataset.i])});
+$('q').addEventListener('blur',()=>setTimeout(()=>$('res').hidden=true,150));
+$('sf').addEventListener('submit',e=>{e.preventDefault();if(hits[0])pick(hits[0])});
+$('qx').onclick=()=>{$('q').value='';$('q').focus()};
+
+// load the town data with progress
+async function load(){
+ const r=await fetch('town.json');if(!r.ok)throw new Error(r.status);
+ const rd=r.body.getReader(),parts=[];let n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('hint').textContent='Loading buildings and places… '+Math.round(n/1024)+' KB'}
+ return JSON.parse(await new Blob(parts).text());
+}
+const ready=new Promise(r=>map.on('load',r));
+renderMe();sc();
+Promise.all([load(),ready]).then(([d])=>{
+ T=d;pois=d.p;
+ const by={};for(const f of d.r.features){const n=f.properties.n;if(!n)continue;(by[n]=by[n]||[]).push(f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat())}
+ streets=Object.entries(by).map(([n,lines])=>{const b=bbox(lines);return{n,lines,b,mid:[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2]}}).sort((a,b)=>a.n.localeCompare(b.n));
+ addTown(d);buildIdx();renderMe();
+ $('hint').textContent='Right-drag or two fingers to tilt and turn';
+}).catch(e=>{$('hint').textContent='Could not load the town data. Wards and main roads still show.';ready.then(()=>{})});
+map.on('load',()=>{if(!T)$('hint').textContent='Loading buildings and places…'});
+setInterval(renderMe,6e4);
+}
+</script>
+</body>
+</html>
