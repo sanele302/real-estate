@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Richmond 3780</title>
-<meta name="claude:search" content="A full-screen 3D map of Richmond 3780 in the KwaZulu-Natal Midlands, in greens. Real building footprints stand in 3D on the real streets, with the town's shops, garages, hospital, clinics, schools, banks and police station marked where they are, and a home pin on High Street. A side card lists what is closest to the pin, with search, layer chips and tilt and rotate controls, like a familiar web map.">
+<meta name="claude:search" content="A full-screen 3D map of Richmond 3780 in the KwaZulu-Natal Midlands, in greens. Real building footprints stand in 3D on the real streets, with the town's shops, garages, hospital, clinics, schools, banks and police station marked where they are, and a home pin on High Street. A side card lists what is closest to the pin and links each place to its real photos and street view, with search, layer chips and tilt and rotate controls, like a familiar web map.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.css">
@@ -56,6 +56,7 @@ dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
 .sun{height:6px;border-radius:3px;background:var(--g0);margin:2px 0 6px;position:relative;overflow:hidden}
 .sun i{position:absolute;inset:0 auto 0 0;background:var(--g2);border-radius:3px}
 .note{font-size:13.5px;color:var(--ink3);margin:10px 0 0}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}.links a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);color:var(--g4);font-weight:600;text-decoration:none;background:#fff}.links a:hover{border-color:var(--g2);background:var(--g0)}.links a:first-child{background:var(--g3);border-color:var(--g3);color:#fff}.links svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
 .back{display:flex;width:max-content;align-items:center;gap:6px;height:36px;padding:0 12px;margin:0 0 12px -4px;border-radius:18px;font-weight:600;color:var(--g4);background:var(--g0)}
 #chips{left:calc(max(12px,env(safe-area-inset-left,0px)) + 396px);right:70px;top:14px;display:flex;gap:8px;flex-wrap:wrap;background:none;box-shadow:none}
 #chips button{height:36px;padding:0 13px;border-radius:18px;background:var(--card);font-size:15px;font-weight:500;box-shadow:0 1px 2px rgba(23,37,26,.2),0 3px 10px rgba(23,37,26,.12);display:flex;align-items:center;gap:7px}
@@ -121,6 +122,8 @@ dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
         <div><dt>Sunrise · sunset</dt><dd id="d-sun" class="num">–</dd></div>
       </dl>
       <div class="sun"><i id="d-arc"></i></div>
+      <h2>Real photos of your street</h2>
+      <div id="d-photo"></div>
       <p class="note" id="d-day"></p>
       <h2>Further afield</h2>
       <dl id="d-dist"></dl>
@@ -133,6 +136,9 @@ dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
       <h1 id="p-t"></h1>
       <p class="sub" id="p-a"></p>
       <dl id="p-dl"></dl>
+      <h2 id="p-ph2">Real photos</h2>
+      <div id="p-photo"></div>
+      <p class="note">Photos open on Google Maps and Mapillary, taken by their street-view cars and by visitors.</p>
       <h2 id="p-h2">Also nearby</h2>
       <ul class="near" id="p-near"></ul>
     </div>
@@ -261,7 +267,10 @@ function nearest(pt,list,n){return list.map(p=>[hav(pt,[p.x,p.y]),p]).sort((a,b)
 function streetAt(p){let best=['',1e9];const kx=Math.cos(p[1]*Math.PI/180);for(const s of streets)for(const l of s.lines)for(let i=0;i<l.length-1;i++){const[ax,ay]=l[i],[bx,by]=l[i+1],dx=(bx-ax)*kx,dy=by-ay,px=(p[0]-ax)*kx,py=p[1]-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,(px*dx+py*dy)/L)):0,d=Math.hypot(px-t*dx,py-t*dy)*111320;if(d<best[1])best=[s.n,d]}return best}
 const rowHTML=(d,p,lab)=>`<li><button type="button" data-i="${pois.indexOf(p)}"><i class="dot ${p.c}"></i><b>${esc(p.n)}</b><small>${esc(lab&&!p.s.toLowerCase().includes(lab.toLowerCase())?lab+' · '+p.s:p.s)}</small><em class="num">${fm(d)}<i>${walk(d)}</i></em></button></li>`;
 
+const ic='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>';
+const photos=(la,ln,q)=>{const a=la.toFixed(6)+','+ln.toFixed(6),L=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;return'<div class="links">'+L('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+a,ic+'Street View')+(q?L('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'Photos on Google Maps'):'')+L('https://www.mapillary.com/app/?lat='+la.toFixed(6)+'&lng='+ln.toFixed(6)+'&z=17.5','Mapillary')+'</div>'};
 function renderMe(){
+ $('d-photo').innerHTML=photos(home[1],home[0],'');
  const w=wardOf(home);$('d-ward').textContent=w?'Ward '+w+(w===1?' (town)':''):'Outside 3780';
  $('d-ll').textContent=home[1].toFixed(5)+', '+home[0].toFixed(5);
  const now=new Date(),s=sun(now,home[1],home[0]);$('d-sun').textContent=hm(s.rise)+' · '+hm(s.set);
@@ -283,6 +292,7 @@ function showPlace(p,fly){
  $('p-kind').innerHTML=`<i class="dot ${p.c}"></i>${esc(lab)}`;$('p-t').textContent=p.n;$('p-a').textContent=p.a||'Richmond, 3780';
  const d=hav(home,[p.x,p.y]),st=streetAt([p.x,p.y]);
  $('p-dl').innerHTML=`<div><dt>What it is</dt><dd>${esc(p.s)}</dd></div><div><dt>From your pin</dt><dd class="num">${fm(d)}${walk(d)?' · '+walk(d):''}</dd></div><div><dt>Street</dt><dd>${esc(st[1]<60?st[0]:'Near '+st[0])}</dd></div><div><dt>Coordinates</dt><dd class="num">${p.y.toFixed(5)}, ${p.x.toFixed(5)}</dd></div>`;
+ $('p-ph2').textContent='Real photos';$('p-photo').innerHTML=photos(p.y,p.x,p.n+', Richmond, KwaZulu-Natal 3780');
  $('p-h2').textContent='Also nearby';
  $('p-near').innerHTML=nearest([p.x,p.y],pois.filter(q=>q!==p),5).map(([dd,q])=>rowHTML(dd,q)).join('');
  ring.setLngLat([p.x,p.y]).addTo(map);
@@ -290,6 +300,8 @@ function showPlace(p,fly){
 }
 function showHome(){$('place').hidden=true;$('home').hidden=false;ring.remove()}
 function showStreet(s){
+ const l=s.lines.reduce((a,b)=>b.length>a.length?b:a),m=l[Math.floor(l.length/2)];
+ $('p-ph2').textContent='Real photos of '+s.n;$('p-photo').innerHTML=photos(m[1],m[0],'');
  $('home').hidden=true;$('place').hidden=false;ring.remove();
  $('p-kind').innerHTML='<i class="dot street"></i>Street';$('p-t').textContent=s.n;$('p-a').textContent='Richmond, 3780';
  const c=s.mid,d=hav(home,c);let len=0;for(const l of s.lines)for(let i=0;i<l.length-1;i++)len+=hav(l[i],l[i+1]);
