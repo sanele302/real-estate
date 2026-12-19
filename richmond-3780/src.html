@@ -122,9 +122,16 @@ dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
         <div><dt>Sunrise · sunset</dt><dd id="d-sun" class="num">–</dd></div>
       </dl>
       <div class="sun"><i id="d-arc"></i></div>
+      <p class="note" id="d-day"></p>
       <h2>Real photos of your street</h2>
       <div id="d-photo"></div>
-      <p class="note" id="d-day"></p>
+      <h2>Photo galleries of Richmond</h2>
+      <div class="links">
+        <a href="https://www.google.com/search?tbm=isch&amp;q=Richmond+KwaZulu-Natal+3780+town" target="_blank" rel="noopener">Google Images</a>
+        <a href="https://richmond.gov.za/gallery/" target="_blank" rel="noopener">Municipality gallery</a>
+        <a href="https://www.kznhealth.gov.za/provincial-hospitals/richmond-hospital/" target="_blank" rel="noopener">Chest Hospital</a>
+        <a href="https://www.gettyimages.com/photos/richmond-kwazulu-natal" target="_blank" rel="noopener">Getty Images</a>
+      </div>
       <h2>Further afield</h2>
       <dl id="d-dist"></dl>
       <p class="note" id="d-pin"></p>
@@ -138,7 +145,7 @@ dt{color:var(--ink2)}dd{margin:0;font-weight:600;text-align:right}
       <dl id="p-dl"></dl>
       <h2 id="p-ph2">Real photos</h2>
       <div id="p-photo"></div>
-      <p class="note">Photos open on Google Maps and Mapillary, taken by their street-view cars and by visitors.</p>
+      <p class="note">Photos open on Google, taken by street-view cars, visitors and the places themselves. They stay on those sites because they belong to the people who took them.</p>
       <h2 id="p-h2">Also nearby</h2>
       <ul class="near" id="p-near"></ul>
     </div>
@@ -268,7 +275,7 @@ function streetAt(p){let best=['',1e9];const kx=Math.cos(p[1]*Math.PI/180);for(c
 const rowHTML=(d,p,lab)=>`<li><button type="button" data-i="${pois.indexOf(p)}"><i class="dot ${p.c}"></i><b>${esc(p.n)}</b><small>${esc(lab&&!p.s.toLowerCase().includes(lab.toLowerCase())?lab+' · '+p.s:p.s)}</small><em class="num">${fm(d)}<i>${walk(d)}</i></em></button></li>`;
 
 const ic='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>';
-const photos=(la,ln,q)=>{const a=la.toFixed(6)+','+ln.toFixed(6),L=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;return'<div class="links">'+L('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+a,ic+'Street View')+(q?L('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'Photos on Google Maps'):'')+L('https://www.mapillary.com/app/?lat='+la.toFixed(6)+'&lng='+ln.toFixed(6)+'&z=17.5','Mapillary')+'</div>'};
+const photos=(la,ln,q)=>{const a=la.toFixed(6)+','+ln.toFixed(6),L=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;return'<div class="links">'+L('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+a,ic+'Street View')+(q?L('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'Photos on Google Maps')+L('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q),'Google Images'):'')+L('https://www.mapillary.com/app/?lat='+la.toFixed(6)+'&lng='+ln.toFixed(6)+'&z=17.5','Mapillary')+'</div>'};
 function renderMe(){
  $('d-photo').innerHTML=photos(home[1],home[0],'');
  const w=wardOf(home);$('d-ward').textContent=w?'Ward '+w+(w===1?' (town)':''):'Outside 3780';
@@ -301,7 +308,7 @@ function showPlace(p,fly){
 function showHome(){$('place').hidden=true;$('home').hidden=false;ring.remove()}
 function showStreet(s){
  const l=s.lines.reduce((a,b)=>b.length>a.length?b:a),m=l[Math.floor(l.length/2)];
- $('p-ph2').textContent='Real photos of '+s.n;$('p-photo').innerHTML=photos(m[1],m[0],'');
+ $('p-ph2').textContent='Real photos of '+s.n;$('p-photo').innerHTML=photos(m[1],m[0],s.n+', Richmond, KwaZulu-Natal');
  $('home').hidden=true;$('place').hidden=false;ring.remove();
  $('p-kind').innerHTML='<i class="dot street"></i>Street';$('p-t').textContent=s.n;$('p-a').textContent='Richmond, 3780';
  const c=s.mid,d=hav(home,c);let len=0;for(const l of s.lines)for(let i=0;i<l.length-1;i++)len+=hav(l[i],l[i+1]);
